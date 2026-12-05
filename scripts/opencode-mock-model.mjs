@@ -24,10 +24,10 @@ function scripted(messages) {
     const run = /RUN: (.+)/.exec(users)?.[1]
     return run && last.role !== "tool" ? call("shell", { command: run }) : { content: "CHILD done" }
   }
-  // Subagents run in the background, and each result comes back later as a <subagent> user message. Until every child
-  // has reported, the parent ends its turn on WAITING, and those turns play no step.
+  // Subagents run in the background, and each result comes back later as a <subagent> (2.3) or <background-result>
+  // (2.4+) user message. Until every child has reported, the parent ends its turn on WAITING, and those turns play no step.
   const spawned = messages.filter((m) => m.role === "tool" && text(m.content).includes("sessionID: ses_")).length
-  const reported = messages.filter((m) => m.role === "user" && /^<subagent [^>]*state="completed"/.test(text(m.content))).length
+  const reported = messages.filter((m) => m.role === "user" && /^<(?:subagent|background-result) [^>]*state="completed"/.test(text(m.content))).length
   if (spawned > reported) return { content: WAITING }
   const step = script[turn] ?? { text: "done" }
   if (step.text !== undefined) return { content: step.text }
